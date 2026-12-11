@@ -1,0 +1,99 @@
+// Value-checked tests for the log package. Formatting is
+// asserted as exact strings via the pure log_format_at;
+// filtering is asserted through log_enabled and through the
+// boolean the emitting pulses return.
+
+~link "log"
+~link "string"
+~link "os"
+
+forge Counter {
+    n: int
+}
+
+pulse check(cond: bool, label: str, fails: mut_ref Counter) -> void {
+    if cond {
+        beam "ok   - " + label
+    } else {
+        beam "FAIL - " + label
+        fails.n += 1
+    }
+}
+
+pulse main() -> int {
+    shadow fails = spawn Counter { n: 0 }
+
+    // Level names and ordering.
+    check(log_level_name(LOG_TRACE) == "TRACE", "trace name", fails)
+    check(log_level_name(LOG_INFO) == "INFO", "info name", fails)
+    check(log_level_name(LOG_ERROR) == "ERROR", "error name", fails)
+    check(log_level_name(99) == "UNKNOWN", "unknown level name", fails)
+    check(LOG_TRACE < LOG_DEBUG && LOG_DEBUG < LOG_INFO
+        && LOG_INFO < LOG_WARN && LOG_WARN < LOG_ERROR
+        && LOG_ERROR < LOG_OFF, "levels ordered", fails)
+
+    // Parsing level names.
+    shadow parsed = -1
+    probe log_parse_level("debug") {
+        diverge Option.Some(n) -> { parsed = n }
+        diverge Option.None -> { }
+    }
+    check(parsed == LOG_DEBUG, "parse lowercase debug", fails)
+    parsed = -1
+    probe log_parse_level(" Warning ") {
+        diverge Option.Some(n) -> { parsed = n }
+        diverge Option.None -> { }
+    }
+    check(parsed == LOG_WARN, "parse warning with spaces", fails)
+    shadow bad = false
+    probe log_parse_level("loud") {
+        diverge Option.Some(n) -> { }
+        diverge Option.None -> { bad = true }
+    }
+    check(bad, "parse rejects unknown", fails)
+
+    // Exact formatting.
+    check(log_format_at("app", LOG_INFO, "started", "2026-12-11 12:00:00")
+        == "[2026-12-11 12:00:00] [INFO] app: started", "format with timestamp", fails)
+    check(log_format_at("app", LOG_WARN, "careful", "")
+        == "[WARN] app: careful", "format without timestamp", fails)
+    check(log_format_at("", LOG_ERROR, "boom", "")
+        == "[ERROR] boom", "format without name", fails)
+
+    // Filtering.
+    shadow logger = log_with_level("app", LOG_WARN)
+    check(!log_enabled(logger, LOG_INFO), "info filtered at warn", fails)
+    check(log_enabled(logger, LOG_WARN), "warn enabled at warn", fails)
+    check(log_enabled(logger, LOG_ERROR), "error enabled at warn", fails)
+    check(!log_info(logger, "this line must not print"), "filtered emit returns false", fails)
+    log_set_timestamps(logger, false)
+    log_set_stderr(logger, false)
+    check(log_warn(logger, "visible warning"), "emitted warn returns true", fails)
+    check(log_format(logger, LOG_INFO, "hello") == "[INFO] app: hello", "logger format", fails)
+
+    // Level changes and LOG_OFF.
+    log_set_level(logger, LOG_OFF)
+    check(!log_error(logger, "silenced"), "LOG_OFF silences error", fails)
+    log_set_level(logger, LOG_TRACE)
+    check(log_trace(logger, "visible trace"), "trace emitted at trace level", fails)
+
+    // Defaults and env construction.
+    atom dflt = log_new("app")
+    check(dflt.min_level == LOG_INFO && dflt.timestamps && dflt.to_stderr, "defaults", fails)
+    probe os_env_set("LOG_TEST_LEVEL", "error") {
+        diverge Result.Ok(b) -> { }
+        diverge Result.Err(e) -> { }
+    }
+    atom from_env = log_from_env("app", "LOG_TEST_LEVEL")
+    check(from_env.min_level == LOG_ERROR, "level from env", fails)
+    atom from_missing = log_from_env("app", "LOG_TEST_LEVEL_MISSING_XYZ")
+    check(from_missing.min_level == LOG_INFO, "missing env falls back to info", fails)
+    check(log_version() == "0.1.0", "package version", fails)
+
+    if fails.n == 0 {
+        beam "ALL LOG TESTS PASSED"
+        return 0
+    }
+    beam f"{fails.n} LOG TEST(S) FAILED"
+    return 1
+}

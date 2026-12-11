@@ -1,0 +1,12 @@
+// app.xp0 -- EXECUTION layer: create the logger and emit lines.
+// Compile with the logic layer and the package src/*.xh files
+// (XPM passes package files automatically for consumers).
+~link "log"
+
+pulse main() -> int {
+    shadow logger = app_logger()
+    log_debug(logger, "starting up")
+    log_info(logger, app_ready_message())
+    log_warn(logger, "disk space is getting low")
+    return 0
+}

@@ -1,0 +1,20 @@
+// A beginner, single-file (.xp) logging example. The level
+// can be raised or lowered from the environment:
+//
+//   LOG_LEVEL=debug ./app_log     (shows the debug line too)
+//   LOG_LEVEL=error ./app_log     (only errors)
+//
+// In a consumer project (after `xpm add log`) this file is
+// the whole program.
+
+~link "log"
+~link "os"
+
+pulse main() -> int {
+    shadow logger = log_from_env("app", "LOG_LEVEL")
+    log_debug(logger, "starting up")
+    log_info(logger, "ready")
+    log_warn(logger, "disk space is getting low")
+    log_error(logger, "could not reach the update server")
+    return 0
+}

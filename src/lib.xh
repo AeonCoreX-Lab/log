@@ -1,0 +1,24 @@
+// ============================================================
+// log -- leveled, formatted logging for XPhage programs.
+//
+// Package entry point (the [lib] path in xpm.toml). The logic
+// is split across the .xh modules in this directory:
+//
+//   level.xh   LOG_TRACE..LOG_OFF, log_level_name,
+//              log_parse_level, log_format_at (pure)
+//   logger.xh  Logger, log_new/log_with_level/log_from_env,
+//              log_trace..log_error emitting pulses
+//   lib.xh     this file: package documentation
+//
+// XPM passes every .xh file in src/ to the compiler (this
+// file last), so consumers simply write:
+//
+//   ~link "log"
+//
+// and pass a Logger value to the log_* pulses.
+// ============================================================
+
+// The package version, matching VERSION and xpm.toml.
+pulse log_version() -> str {
+    return "0.1.0"
+}

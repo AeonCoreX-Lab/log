@@ -1,0 +1,11 @@
+// app.xh -- LOGIC layer: what the program logs, no I/O decisions.
+// The same-basename sibling app.xp0 is the execution layer.
+~link "log"
+
+pulse app_logger() -> Logger {
+    return log_from_env("app", "LOG_LEVEL")
+}
+
+pulse app_ready_message() -> str {
+    return "ready"
+}

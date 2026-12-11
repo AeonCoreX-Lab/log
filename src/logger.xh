@@ -1,0 +1,124 @@
+// ============================================================
+// log -- logger.xh: the Logger value and emitting pulses.
+//
+// A Logger is an explicit value (name, minimum level, output
+// choices) passed to every call -- no global logger, no
+// hidden state. Two parts of one program can log at
+// different levels to different streams, and tests can build
+// a logger, format with it, and assert on the text.
+//
+// Emitting pulses return whether the message was emitted,
+// so callers can tell filtered from printed without
+// re-checking the level themselves.
+// ============================================================
+
+~link "string"
+~link "io"
+~link "os"
+
+forge Logger {
+    name: str
+    min_level: int
+    timestamps: bool
+    to_stderr: bool
+}
+
+// A logger at INFO level, timestamps on, writing to stderr
+// (the convention that keeps stdout clean for program data).
+pulse log_new(name: str) -> Logger {
+    return spawn Logger {
+        name: name, min_level: LOG_INFO,
+        timestamps: true, to_stderr: true
+    }
+}
+
+// A logger with an explicit minimum level.
+pulse log_with_level(name: str, min_level: int) -> Logger {
+    return spawn Logger {
+        name: name, min_level: min_level,
+        timestamps: true, to_stderr: true
+    }
+}
+
+pulse log_set_level(logger: mut_ref Logger, min_level: int) -> void {
+    logger.min_level = min_level
+}
+
+pulse log_set_timestamps(logger: mut_ref Logger, enabled: bool) -> void {
+    logger.timestamps = enabled
+}
+
+// true: write to stderr (default). false: write to stdout.
+pulse log_set_stderr(logger: mut_ref Logger, enabled: bool) -> void {
+    logger.to_stderr = enabled
+}
+
+// Would a message at this level be emitted?
+pulse log_enabled(logger: Logger, level: int) -> bool {
+    return level >= logger.min_level && level != LOG_OFF
+}
+
+// Format a message exactly as this logger would emit it
+// right now (timestamp included when enabled).
+pulse log_format(logger: Logger, level: int, message: str) -> str {
+    shadow ts = ""
+    if logger.timestamps {
+        ts = os_datetime()
+    }
+    return log_format_at(logger.name, level, message, ts)
+}
+
+// Emit one message if the level passes the filter.
+// Returns true when the line was written.
+pulse log_message(logger: Logger, level: int, message: str) -> bool {
+    if !log_enabled(logger, level) {
+        return false
+    }
+    atom line = log_format(logger, level, message)
+    if logger.to_stderr {
+        eprintln(line)
+    } else {
+        println(line)
+    }
+    return true
+}
+
+pulse log_trace(logger: Logger, message: str) -> bool {
+    return log_message(logger, LOG_TRACE, message)
+}
+
+pulse log_debug(logger: Logger, message: str) -> bool {
+    return log_message(logger, LOG_DEBUG, message)
+}
+
+pulse log_info(logger: Logger, message: str) -> bool {
+    return log_message(logger, LOG_INFO, message)
+}
+
+pulse log_warn(logger: Logger, message: str) -> bool {
+    return log_message(logger, LOG_WARN, message)
+}
+
+pulse log_error(logger: Logger, message: str) -> bool {
+    return log_message(logger, LOG_ERROR, message)
+}
+
+// Build a logger whose level comes from an environment
+// variable (for example LOG_LEVEL=debug), falling back to
+// INFO when the variable is unset or unrecognised. The
+// fallback is deliberate and documented; use
+// log_parse_level directly when you need to reject bad
+// values instead.
+pulse log_from_env(name: str, env_var: str) -> Logger {
+    shadow level = LOG_INFO
+    probe os_env_get(env_var) {
+        diverge Option.Some(v) -> {
+            probe log_parse_level(v) {
+                diverge Option.Some(n) -> { level = n }
+                diverge Option.None -> { }
+            }
+        }
+        diverge Option.None -> { }
+    }
+    return log_with_level(name, level)
+}

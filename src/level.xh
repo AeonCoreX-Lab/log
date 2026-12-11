@@ -1,0 +1,64 @@
+// ============================================================
+// log -- level.xh: severity levels and line formatting.
+//
+// Logic layer (.xh): levels are plain ints with named
+// constants, ordered so filtering is a single comparison --
+// a message is emitted when its level is at or above the
+// logger's minimum. Formatting is a pure pulse
+// (log_format_at) so the exact output shape is unit-testable
+// without capturing a terminal.
+// ============================================================
+
+~link "string"
+
+atom LOG_TRACE: int = 0
+atom LOG_DEBUG: int = 1
+atom LOG_INFO: int = 2
+atom LOG_WARN: int = 3
+atom LOG_ERROR: int = 4
+// A minimum level of LOG_OFF silences a logger completely.
+atom LOG_OFF: int = 5
+
+// The uppercase name of a level: "TRACE" .. "ERROR", "OFF"
+// for LOG_OFF, "UNKNOWN" for anything else.
+pulse log_level_name(level: int) -> str {
+    if level == LOG_TRACE { return "TRACE" }
+    if level == LOG_DEBUG { return "DEBUG" }
+    if level == LOG_INFO { return "INFO" }
+    if level == LOG_WARN { return "WARN" }
+    if level == LOG_ERROR { return "ERROR" }
+    if level == LOG_OFF { return "OFF" }
+    return "UNKNOWN"
+}
+
+// Parse a level name, case-insensitively ("info", "Info",
+// "INFO" all work; "warning" is accepted for WARN). Returns
+// None for anything unrecognised -- never a silent default.
+pulse log_parse_level(s: str) -> Option<int> {
+    atom t = str_upper(str_trim(s))
+    if t == "TRACE" { return Option.Some(LOG_TRACE) }
+    if t == "DEBUG" { return Option.Some(LOG_DEBUG) }
+    if t == "INFO" { return Option.Some(LOG_INFO) }
+    if t == "WARN" || t == "WARNING" { return Option.Some(LOG_WARN) }
+    if t == "ERROR" { return Option.Some(LOG_ERROR) }
+    if t == "OFF" { return Option.Some(LOG_OFF) }
+    return Option.None
+}
+
+// Format one log line. With a timestamp:
+//   [2026-12-11 12:00:00] [INFO] myapp: started
+// Without (timestamp = ""):
+//   [INFO] myapp: started
+// An empty logger name omits the "name: " part. No trailing
+// newline -- the emitting pulse adds it.
+pulse log_format_at(name: str, level: int, message: str, timestamp: str) -> str {
+    shadow out = ""
+    if timestamp != "" {
+        out = out + "[" + timestamp + "] "
+    }
+    out = out + "[" + log_level_name(level) + "] "
+    if name != "" {
+        out = out + name + ": "
+    }
+    return out + message
+}

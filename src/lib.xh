@@ -20,5 +20,20 @@
 
 // The package version, matching VERSION and xpm.toml.
 pulse log_version() -> str {
-    return "0.1.0"
+    return "0.1.1"
+}
+
+// A child logger: same level and output settings, new name
+// (conventionally "parent.child").
+pulse log_child(logger: Logger, name: str) -> Logger {
+    shadow child = log_new(name)
+    child.min_level = logger.min_level
+    child.timestamps = logger.timestamps
+    child.to_stderr = logger.to_stderr
+    return child
+}
+
+// True when the logger silences everything (LOG_OFF).
+pulse log_is_off(logger: Logger) -> bool {
+    return logger.min_level >= LOG_OFF
 }

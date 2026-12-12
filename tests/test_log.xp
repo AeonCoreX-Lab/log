@@ -88,9 +88,12 @@ pulse main() -> int {
     check(from_env.min_level == LOG_ERROR, "level from env", fails)
     atom from_missing = log_from_env("app", "LOG_TEST_LEVEL_MISSING_XYZ")
     check(from_missing.min_level == LOG_INFO, "missing env falls back to info", fails)
-    check(log_version() == "0.1.0", "package version", fails)
+    check(log_version() == "0.1.1", "package version", fails)
 
-    if fails.n == 0 {
+    atom child = log_child(logger, "app.db")
+    check(child.name == "app.db" && child.min_level == logger.min_level, "child logger inherits settings", fails)
+    check(!log_is_off(logger), "logger not off", fails)
+        if fails.n == 0 {
         beam "ALL LOG TESTS PASSED"
         return 0
     }

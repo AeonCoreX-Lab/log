@@ -86,3 +86,7 @@ Level-specific emitters, same return contract.
 ### `log_version() -> str`
 
 The package version (`"0.1.0"`), matching `VERSION` and `xpm.toml`.
+
+## New in 0.1.1
+
+- `log_child` — see the source comments in `src/lib.xh` for the exact signature and semantics. Requires XPhage 0.1.1.

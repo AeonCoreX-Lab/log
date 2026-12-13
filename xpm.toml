@@ -1,6 +1,6 @@
 [package]
 name = "log"
-version = "0.1.1"
+version = "0.1.2"
 description = "Leveled, formatted logging for XPhage: TRACE..ERROR filtering, timestamps, stderr or stdout, env-configured levels"
 authors = ["AeonCoreX"]
 license = "AGPL-3.0"

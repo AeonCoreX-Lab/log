@@ -20,7 +20,7 @@
 
 // The package version, matching VERSION and xpm.toml.
 pulse log_version() -> str {
-    return "0.1.1"
+    return "0.1.2"
 }
 
 // A child logger: same level and output settings, new name

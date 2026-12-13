@@ -76,9 +76,9 @@ pulse log_message(logger: Logger, level: int, message: str) -> bool {
     }
     atom line = log_format(logger, level, message)
     if logger.to_stderr {
-        eprintln(line)
+        eprint(line + "\n")
     } else {
-        println(line)
+        beam line
     }
     return true
 }

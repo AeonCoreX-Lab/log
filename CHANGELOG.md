@@ -16,7 +16,9 @@ fails the release preflight rather than publishing nothing.
 
 ## [Unreleased]
 
-## [0.1.1] - 2026-12-12
+### Fixed
+
+- Log emission now uses `beam` / `eprint` with an explicit newline; the stdlib `println`/`eprintln` duplicates were removed in XPhage v0.2.0.
 
 ### Added
 
